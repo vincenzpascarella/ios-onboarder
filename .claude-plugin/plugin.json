@@ -1,0 +1,25 @@
+{
+  "name": "ios-onboarder",
+  "version": "1.0.0",
+  "description": "Onboard any iOS repository for Claude Code. Scans project structure, dependencies, and architecture to generate optimized CLAUDE.md and .claude/rules/ files.",
+  "author": {
+    "name": "Vincenzo Pascarella"
+  },
+  "repository": "https://github.com/vincenzpascarella/ios-onboarder",
+  "license": "MIT",
+  "keywords": [
+    "ios",
+    "swift",
+    "xcode",
+    "onboarding",
+    "claude-md",
+    "swiftui",
+    "uikit",
+    "apple",
+    "mobile",
+    "rules"
+  ],
+  "skills": [
+    "./ios-onboarder"
+  ]
+}

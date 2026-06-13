@@ -1,0 +1,245 @@
+# ios-onboarder
+
+A Claude Code plugin that analyzes iOS repositories and generates optimized Claude Code instruction files through automated scanning and interactive verification.
+
+## What It Does
+
+When you run `/ios-onboarder:ios-onboard` in an iOS project, the tool:
+
+1. **Scans** your project structure, dependencies, and source code using parallel analysis agents (enhanced with Xcode MCP when available)
+2. **Detects** architecture patterns (MVVM, VIPER, TCA, MVC), UI frameworks (SwiftUI/UIKit), dependency managers (SPM/CocoaPods/Carthage), concurrency models (async/await, Combine, RxSwift, completion handlers), and code conventions
+3. **Interviews** you to verify findings and fill gaps, never assumes
+4. **Merges** with any existing instruction files through semantic conflict resolution
+5. **Generates** an optimized root `CLAUDE.md` plus path-scoped `.claude/rules/` files
+
+### Why Multiple Files?
+
+Per the [official Claude Code memory guidelines](https://code.claude.com/docs/en/memory#write-effective-instructions):
+
+- **CLAUDE.md must be under 200 lines.** Longer files consume more context and reduce adherence.
+- **Instructions must be concrete and verifiable.** "Use 2-space indentation" not "Format code properly."
+- **Topic-specific rules belong in `.claude/rules/`** with path scoping, so they only load when Claude works with matching files.
+- **Multi-step procedures don't belong in CLAUDE.md.** Build commands are one-liners; complex workflows should be skills.
+
+### Output Structure
+
+```
+CLAUDE.md                          ← Under 200 lines: project identity, build commands, core rules
+.claude/
+  xcode-mcp-tools.md               ← Xcode MCP tool reference (source, not loaded directly)
+  rules/
+    architecture.md                ← Architecture pattern and layer rules
+    ui-framework.md                ← SwiftUI/UIKit conventions (paths: **/*.swift)
+    testing.md                     ← Testing standards (paths: test directories)
+    code-style.md                  ← Formatting, naming, file organization
+    networking.md                  ← API conventions (paths: network directories)
+    dependencies.md                ← Package manager rules and policies
+    error-handling.md              ← Error types, logging (paths: **/*.swift)
+  hooks/                           ← Optional: installed only if user opts in
+    xcode-mcp-session.sh           ← SessionStart hook: activates MCP rules when server is present
+    xcode-mcp-guard.sh             ← PreToolUse hook: blocks xcodebuild when MCP is configured
+  skills/
+    rule-docs/                     ← Optional: generated only when rules overflow 80 lines
+      SKILL.md                     ← Navigation hub for all extended reference material
+      references/
+        [topic]-guide.md           ← On-demand: anti-patterns, legacy docs, extended examples
+```
+
+Only rules files with detected or confirmed conventions are generated. Empty topics are omitted entirely.
+
+The `xcode-mcp-tools.md` file is always written to `.claude/` as a source file. A `SessionStart` hook copies it into `.claude/rules/` only when the Xcode MCP server is configured, saving context tokens in sessions where MCP is not in use.
+
+### Generated CLAUDE.md Sections
+
+Every generated `CLAUDE.md` follows a consistent structure derived from the project analysis:
+
+| Section | Content |
+|---|---|
+| **Role** | Positions Claude as a Senior iOS Engineer; sets collaboration tone |
+| **Project** | iOS/Swift versions, architecture, UI framework, package manager, concurrency |
+| **Glossary** | Domain-specific terms and acronyms (omitted if domain is self-explanatory) |
+| **Commands** | Copy-pasteable install, build, test, and lint commands |
+| **Architecture** | 2-3 sentence prose description with `@.claude/rules/architecture.md` import |
+| **Swift Rules** | Project-specific Swift rules only (standard conventions excluded, Claude already knows them) |
+| **UI Rules** | Framework choice, navigation API, layout, and component decomposition rules |
+| **New Feature Structure** | Directory layout for new screens |
+| **Key Integration Points** | Database, networking, auth, analytics, and testing layers |
+| **Key Dependencies** | Third-party library table |
+| **Known Pitfalls** | Non-obvious constraints and API quirks discovered during development |
+| **Environment** | Schemes, config method, CI, and `CLAUDE.local.md` reminder |
+| **Git** | Branch naming, commit format, and PR policy |
+| **Workflow** | Pre-coding checks, plan mode areas, definition of done, and safety guardrails |
+| **Xcode MCP** | MCP tool preferences (present only when Xcode MCP is configured) |
+
+## Installation
+
+### From GitHub (recommended)
+
+Inside Claude Code, run:
+
+```
+/plugin marketplace add vincenzpascarella/ios-onboarder
+/plugin install ios-onboarder@ios-onboarder
+/reload-plugins
+```
+
+### From a local clone
+
+```
+/plugin marketplace add /path/to/ios-onboarder
+/plugin install ios-onboarder@ios-onboarder-local
+/reload-plugins
+```
+
+### Choose an installation scope
+
+The `/plugin install` command installs to your user scope by default (available across all projects). To install at project scope instead (shared with collaborators via `.claude/settings.json`), use the interactive UI: run `/plugin`, go to the **Discover** tab, select the plugin, and choose **Project scope**.
+
+## Usage
+
+Navigate to your iOS project root and run:
+
+```
+/ios-onboarder:ios-onboard
+```
+
+Or specify a path:
+
+```
+/ios-onboarder:ios-onboard /path/to/ios-project
+```
+
+## What Gets Analyzed
+
+| Area | What's Detected | Output File |
+|---|---|---|
+| **Project Structure** | `.xcodeproj`/`.xcworkspace`, source dirs, test targets, extensions | `CLAUDE.md` |
+| **Dependencies** | SPM packages, CocoaPods, Carthage, categorized by purpose | `CLAUDE.md` + `rules/dependencies.md` |
+| **Architecture** | MVVM, VIPER, TCA, MVC, Clean Architecture, Coordinators | `rules/architecture.md` |
+| **UI Framework** | SwiftUI vs UIKit ratio, bridging patterns, storyboard usage | `rules/ui-framework.md` |
+| **Concurrency** | async/await, Combine, RxSwift, completion handlers adoption levels | `CLAUDE.md` |
+| **Networking** | HTTP library, API client pattern, error handling | `rules/networking.md` |
+| **Testing** | XCTest, Quick/Nimble, snapshot testing, mocking approach | `rules/testing.md` |
+| **Code Style** | SwiftLint rules, naming conventions, file organization | `rules/code-style.md` |
+| **Error Handling** | Custom error types, logging, user-facing error patterns | `rules/error-handling.md` |
+| **CI/CD** | GitHub Actions, Fastlane, Bitrise, Xcode Cloud | `CLAUDE.md` |
+
+### Xcode MCP Server Integration (Optional)
+
+If the [Xcode MCP server](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode) is configured in your project's `.claude.json`, the tool automatically spawns a 4th analysis agent that extracts data unavailable through filesystem scanning:
+
+```json
+"mcpServers": {
+  "xcode": {
+    "type": "stdio",
+    "command": "xcrun",
+    "args": ["mcpbridge"]
+  }
+}
+```
+
+| MCP Tool (`mcp__xcode__*`) | What It Adds |
+|---|---|
+| **GetTestList** | Exact test plan configuration (targets, enabled/disabled tests, tags) |
+| **XcodeLS** | Navigator structure and target membership (may differ from disk layout) |
+| **XcodeListNavigatorIssues** | Package resolution problems, config warnings, workspace health |
+| **GetBuildLog** | SwiftLint warnings, deprecation notices from most recent build |
+
+When MCP data is available, it takes precedence over filesystem scanning for test plans and project structure (Xcode's project model is authoritative). Without MCP, the three core agents provide sufficient analysis through filesystem scanning alone.
+
+## Plugin Structure
+
+```
+ios-onboarder/                               # Repo root
+├── .claude-plugin/
+│   ├── marketplace.json                     # Marketplace entry
+│   └── plugin.json                          # Plugin manifest (name, version, author)
+├── ios-onboarder/                           # Plugin content
+│   ├── skills/
+│   │   └── ios-onboarding/
+│   │       ├── SKILL.md                     # 6-phase onboarding workflow (command-invoked)
+│   │       └── assets/
+│   │           ├── hooks/
+│   │           │   ├── xcode-mcp-session.sh # SessionStart hook template
+│   │           │   └── xcode-mcp-guard.sh   # PreToolUse hook template
+│   │           └── templates/
+│   │               ├── claude-md.md         # Root CLAUDE.md template
+│   │               ├── rules/
+│   │               │   ├── architecture.md  # Architecture rules template
+│   │               │   ├── ui-framework.md  # UI framework rules template
+│   │               │   ├── testing.md       # Testing rules template
+│   │               │   ├── code-style.md    # Code style rules template
+│   │               │   ├── networking.md    # Networking rules template
+│   │               │   ├── dependencies.md  # Dependencies rules template
+│   │               │   ├── error-handling.md
+│   │               │   └── xcode-mcp-tools.md
+│   │               └── skills/
+│   │                   └── rule-docs/       # Reference skill template (on-demand docs)
+│   │                       ├── SKILL.md
+│   │                       └── references/
+│   │                           └── topic-guide.md
+│   ├── commands/
+│   │   └── ios-onboard/
+│   │       └── ios-onboard.md               # /ios-onboarder:ios-onboard entry point
+│   └── agents/
+│       ├── ios-repo-scanner.md              # Project structure analysis
+│       ├── ios-dependency-scanner.md        # Dependency & tech stack analysis
+│       ├── ios-architecture-scanner.md      # Architecture & pattern detection
+│       ├── ios-xcode-mcp-analyzer.md        # Xcode MCP integration (optional)
+│       └── ios-rules-conflict-resolver.md   # Multi-file conflict resolution
+├── README.md
+└── LICENSE
+```
+
+### Command vs Skill
+
+The plugin exposes two entry points:
+
+| Entry point | Name | Role |
+|---|---|---|
+| **Command** | `ios-onboard` | User-facing entry point. Runs pre-flight checks (verifies iOS project, warns on uncommitted changes), then delegates to the skill. **This is what you invoke.** |
+| **Skill** | `ios-onboarding` | The full 6-phase implementation. Invoked by the `ios-onboard` command only; bypasses pre-flight checks if called directly. |
+
+## Design Principles
+
+- **Under 200 lines:** Root CLAUDE.md stays lean. Detailed conventions go in path-scoped rules files.
+- **Concrete and verifiable:** Every generated instruction is something Claude can verify compliance with.
+- **Zero assumptions:** Every auto-filled value traces to evidence in the codebase. Ambiguities trigger user questions.
+- **Non-destructive:** All analysis is read-only. Files are written only after verification.
+- **Respect existing work:** Existing CLAUDE.md and rules files go through semantic conflict resolution.
+- **Omit, don't stub:** Topics with no detected conventions produce no file, not an empty file.
+- **Path scoping:** Rules files use actual project directory paths in `paths:` frontmatter, not generic patterns.
+
+### Token Efficiency
+
+Generated output follows a two-tier model optimized for context window efficiency:
+
+| Tier | Location | Loaded | Content |
+|---|---|---|---|
+| **Rules** | `.claude/rules/*.md` | At session start (path-scoped ones only when matching) | Lean directives: max 80 lines, project-specific only, max 1 example |
+| **Reference** | `.claude/skills/rule-docs/` | On demand (`/rule-docs`) | Extended examples, anti-patterns, legacy docs, decision trees; for all rule topics |
+
+Rules files stay compact by excluding standard Swift/iOS knowledge Claude already knows and moving extended content to a [reference skill](https://code.claude.com/docs/en/skills#add-supporting-files) that loads only when invoked.
+
+Pre-existing rules that contain meta/process content (not code-related) are suggested for removal or migration to the reference skill during conflict resolution.
+
+## Customizing Templates
+
+Edit files in `ios-onboarder/skills/ios-onboarding/assets/templates/` to customize the output. Placeholders follow the format `[Fill in: description]`. Add or remove rules templates as needed; the skill only generates files that have content.
+
+## Requirements
+
+- Claude Code CLI
+- An iOS project (Xcode project or SPM-based)
+- Optional: [Xcode MCP server](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode) for enhanced project model analysis
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Submit a pull request
+
+## License
+
+MIT. See [LICENSE](LICENSE) for details.

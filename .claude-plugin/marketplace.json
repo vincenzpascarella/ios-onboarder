@@ -1,0 +1,45 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ios-onboarder",
+  "version": "1.0.0",
+  "owner": {
+    "name": "Vincenzo Pascarella"
+  },
+  "metadata": {
+    "description": "Analyzes iOS repositories and generates optimized Claude Code instruction files through automated scanning and interactive verification."
+  },
+  "plugins": [
+    {
+      "name": "ios-onboarder",
+      "description": "Onboard any iOS repository for Claude Code. Scans project structure, dependencies, and architecture to generate optimized CLAUDE.md and .claude/rules/ files.",
+      "repository": "https://github.com/vincenzpascarella/ios-onboarder",
+      "version": "1.0.0",
+      "author": {
+        "name": "Vincenzo Pascarella"
+      },
+      "license": "MIT",
+      "category": "development",
+      "keywords": [
+        "ios",
+        "swift",
+        "xcode",
+        "onboarding",
+        "claude-md",
+        "swiftui",
+        "uikit",
+        "apple",
+        "mobile",
+        "rules"
+      ],
+      "tags": [
+        "ios",
+        "swift",
+        "xcode",
+        "onboarding",
+        "apple-platforms",
+        "mobile"
+      ],
+      "source": "./"
+    }
+  ]
+}
