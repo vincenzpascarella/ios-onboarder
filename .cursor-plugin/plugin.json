@@ -1,0 +1,24 @@
+{
+  "name": "ios-onboarder",
+  "displayName": "iOS Onboarder",
+  "version": "1.0.0",
+  "description": "Onboard any iOS repository for AI coding agents. Scans project structure, dependencies, and architecture to generate optimized instruction files.",
+  "author": {
+    "name": "Vincenzo Pascarella"
+  },
+  "homepage": "https://github.com/vincenzpascarella/ios-onboarder",
+  "repository": "https://github.com/vincenzpascarella/ios-onboarder",
+  "license": "MIT",
+  "keywords": [
+    "ios",
+    "swift",
+    "xcode",
+    "onboarding",
+    "swiftui",
+    "uikit",
+    "apple",
+    "mobile",
+    "rules"
+  ],
+  "skills": "./"
+}

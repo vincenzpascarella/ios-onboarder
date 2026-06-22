@@ -1,5 +1,5 @@
 ---
-name: ios-onboarding
+name: ios-onboarder
 description: Skill for iOS repository onboarding. Generates an optimized CLAUDE.md and .claude/rules/ files by scanning project structure, dependencies, architecture patterns, and conducting an interactive interview. Use ONLY explicitly requested by the user or by the `ios-onboard` command.
 allowed-tools: AskUserQuestion
 ---
@@ -44,8 +44,8 @@ This skill executes 6 phases in order. Do NOT skip phases. Do NOT assume answers
 ## Phase 1: Initialization & Template Loading
 
 1. Read ALL templates from the skill's assets directory:
-   - Root: `skills/ios-onboarding/assets/templates/claude-md.md`
-   - Rules: `skills/ios-onboarding/assets/templates/rules/*.md`
+   - Root: `assets/templates/claude-md.md`
+   - Rules: `assets/templates/rules/*.md`
    - Templates contain `[Fill in: ...]` placeholders
 2. Confirm to the user:
    ```

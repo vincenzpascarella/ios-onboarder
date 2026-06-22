@@ -73,9 +73,17 @@ Every generated `CLAUDE.md` follows a consistent structure derived from the proj
 
 ## Installation
 
-### From GitHub (recommended)
+### Any agent (universal)
 
-Inside Claude Code, run:
+Works with Claude Code, Codex, Cursor, Gemini CLI, Kimi Code, OpenCode, Pi, and [60+ other agents](https://github.com/vercel-labs/skills):
+
+```bash
+npx skills add vincenzpascarella/ios-onboarder
+```
+
+### Claude Code
+
+#### From GitHub (recommended)
 
 ```
 /plugin marketplace add vincenzpascarella/ios-onboarder
@@ -83,7 +91,7 @@ Inside Claude Code, run:
 /reload-plugins
 ```
 
-### From a local clone
+#### From a local clone
 
 ```
 /plugin marketplace add /path/to/ios-onboarder
@@ -91,9 +99,23 @@ Inside Claude Code, run:
 /reload-plugins
 ```
 
-### Choose an installation scope
+#### Choose an installation scope
 
 The `/plugin install` command installs to your user scope by default (available across all projects). To install at project scope instead (shared with collaborators via `.claude/settings.json`), use the interactive UI: run `/plugin`, go to the **Discover** tab, select the plugin, and choose **Project scope**.
+
+### OpenCode
+
+Add to your `opencode.json`:
+
+```json
+{
+  "plugin": ["ios-onboarder@git+https://github.com/vincenzpascarella/ios-onboarder.git"]
+}
+```
+
+### Other agents
+
+Follow your tool's official documentation on installing Agent Skills. The skill content lives in `ios-onboarder/SKILL.md`.
 
 ## Usage
 
@@ -153,40 +175,48 @@ When MCP data is available, it takes precedence over filesystem scanning for tes
 ios-onboarder/                               # Repo root
 ├── .claude-plugin/
 │   ├── marketplace.json                     # Marketplace entry
-│   └── plugin.json                          # Plugin manifest (name, version, author)
-├── ios-onboarder/                           # Plugin content
-│   ├── skills/
-│   │   └── ios-onboarding/
-│   │       ├── SKILL.md                     # 6-phase onboarding workflow (command-invoked)
-│   │       └── assets/
-│   │           ├── hooks/
-│   │           │   ├── xcode-mcp-session.sh # SessionStart hook template
-│   │           │   └── xcode-mcp-guard.sh   # PreToolUse hook template
-│   │           └── templates/
-│   │               ├── claude-md.md         # Root CLAUDE.md template
-│   │               ├── rules/
-│   │               │   ├── architecture.md  # Architecture rules template
-│   │               │   ├── ui-framework.md  # UI framework rules template
-│   │               │   ├── testing.md       # Testing rules template
-│   │               │   ├── code-style.md    # Code style rules template
-│   │               │   ├── networking.md    # Networking rules template
-│   │               │   ├── dependencies.md  # Dependencies rules template
-│   │               │   ├── error-handling.md
-│   │               │   └── xcode-mcp-tools.md
-│   │               └── skills/
-│   │                   └── rule-docs/       # Reference skill template (on-demand docs)
-│   │                       ├── SKILL.md
-│   │                       └── references/
-│   │                           └── topic-guide.md
+│   └── plugin.json                          # Plugin manifest
+├── .codex-plugin/
+│   └── plugin.json                          # Codex plugin manifest
+├── .cursor-plugin/
+│   └── plugin.json                          # Cursor plugin manifest
+├── .kimi-plugin/
+│   └── plugin.json                          # Kimi plugin manifest
+├── .opencode/
+│   └── plugins/
+│       └── ios-onboarder.js                 # OpenCode plugin entry point
+├── ios-onboarder/
+│   ├── SKILL.md                             # 6-phase onboarding workflow
+│   ├── assets/
+│   │   ├── hooks/
+│   │   │   ├── xcode-mcp-session.sh         # SessionStart hook template
+│   │   │   └── xcode-mcp-guard.sh           # PreToolUse hook template
+│   │   └── templates/
+│   │       ├── claude-md.md                  # Root CLAUDE.md template
+│   │       ├── rules/
+│   │       │   ├── architecture.md           # Architecture rules template
+│   │       │   ├── ui-framework.md           # UI framework rules template
+│   │       │   ├── testing.md                # Testing rules template
+│   │       │   ├── code-style.md             # Code style rules template
+│   │       │   ├── networking.md             # Networking rules template
+│   │       │   ├── dependencies.md           # Dependencies rules template
+│   │       │   ├── error-handling.md
+│   │       │   └── xcode-mcp-tools.md
+│   │       └── skills/
+│   │           └── rule-docs/                # Reference skill template (on-demand docs)
+│   │               ├── SKILL.md
+│   │               └── references/
+│   │                   └── topic-guide.md
 │   ├── commands/
 │   │   └── ios-onboard/
-│   │       └── ios-onboard.md               # /ios-onboarder:ios-onboard entry point
+│   │       └── ios-onboard.md                # /ios-onboarder:ios-onboard entry point
 │   └── agents/
-│       ├── ios-repo-scanner.md              # Project structure analysis
-│       ├── ios-dependency-scanner.md        # Dependency & tech stack analysis
-│       ├── ios-architecture-scanner.md      # Architecture & pattern detection
-│       ├── ios-xcode-mcp-analyzer.md        # Xcode MCP integration (optional)
-│       └── ios-rules-conflict-resolver.md   # Multi-file conflict resolution
+│       ├── ios-repo-scanner.md               # Project structure analysis
+│       ├── ios-dependency-scanner.md         # Dependency & tech stack analysis
+│       ├── ios-architecture-scanner.md       # Architecture & pattern detection
+│       ├── ios-xcode-mcp-analyzer.md         # Xcode MCP integration (optional)
+│       └── ios-rules-conflict-resolver.md    # Multi-file conflict resolution
+├── package.json
 ├── README.md
 └── LICENSE
 ```
@@ -198,7 +228,7 @@ The plugin exposes two entry points:
 | Entry point | Name | Role |
 |---|---|---|
 | **Command** | `ios-onboard` | User-facing entry point. Runs pre-flight checks (verifies iOS project, warns on uncommitted changes), then delegates to the skill. **This is what you invoke.** |
-| **Skill** | `ios-onboarding` | The full 6-phase implementation. Invoked by the `ios-onboard` command only; bypasses pre-flight checks if called directly. |
+| **Skill** | `ios-onboarder` | The full 6-phase implementation. Invoked by the `ios-onboard` command only; bypasses pre-flight checks if called directly. |
 
 ## Design Principles
 
@@ -225,7 +255,7 @@ Pre-existing rules that contain meta/process content (not code-related) are sugg
 
 ## Customizing Templates
 
-Edit files in `ios-onboarder/skills/ios-onboarding/assets/templates/` to customize the output. Placeholders follow the format `[Fill in: description]`. Add or remove rules templates as needed; the skill only generates files that have content.
+Edit files in `ios-onboarder/assets/templates/` to customize the output. Placeholders follow the format `[Fill in: description]`. Add or remove rules templates as needed; the skill only generates files that have content.
 
 ## Requirements
 
