@@ -27,9 +27,9 @@ Before starting, verify:
 
 ## Execution
 
-Invoke the `ios-onboarding` skill to run the full 6-phase workflow:
+Invoke the `ios-onboarder` skill to run the full 6-phase workflow:
 
-1. Load templates from `skills/ios-onboarding/assets/templates/` (root CLAUDE.md + rules files)
+1. Load templates from `assets/templates/` (root CLAUDE.md + rules files)
 2. Run parallel repository analysis (structure, dependencies, architecture)
 3. Generate drafts from findings, omitting rules files with no detected conventions
 4. Interview the user to verify findings and fill gaps

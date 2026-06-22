@@ -1,0 +1,30 @@
+{
+  "name": "ios-onboarder",
+  "version": "1.0.0",
+  "description": "Onboard any iOS repository for AI coding agents. Scans project structure, dependencies, and architecture to generate optimized instruction files.",
+  "type": "module",
+  "main": ".opencode/plugins/ios-onboarder.js",
+  "author": {
+    "name": "Vincenzo Pascarella"
+  },
+  "repository": "https://github.com/vincenzpascarella/ios-onboarder",
+  "license": "MIT",
+  "keywords": [
+    "pi-package",
+    "ios",
+    "swift",
+    "xcode",
+    "onboarding",
+    "swiftui",
+    "uikit",
+    "apple",
+    "mobile",
+    "rules"
+  ],
+  "pi": {
+    "skills": ["./ios-onboarder"]
+  },
+  "skills": [
+    "./ios-onboarder"
+  ]
+}
