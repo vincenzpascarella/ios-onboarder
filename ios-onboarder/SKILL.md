@@ -17,7 +17,6 @@ This skill generates:
 ```
 CLAUDE.md                        ← Under 200 lines: project identity, build commands, core rules
 .claude/
-  xcode-mcp-tools.md            ← Xcode MCP tool reference (source, not loaded directly)
   rules/
     architecture.md              ← Architecture pattern and layer rules
     ui-framework.md              ← SwiftUI/UIKit conventions (paths: **/*.swift)
@@ -26,18 +25,15 @@ CLAUDE.md                        ← Under 200 lines: project identity, build co
     networking.md                ← API conventions (paths: network directories)
     dependencies.md              ← Package manager rules and policies
     error-handling.md            ← Error types, logging (paths: **/*.swift)
-  hooks/                         ← Only if user opts in during Phase 4
-    xcode-mcp-session.sh         ← SessionStart hook: copies MCP rule into rules/ when MCP configured
-    xcode-mcp-guard.sh           ← PreToolUse hook: blocks xcodebuild when MCP configured
 ```
 
 Only rules files with detected or confirmed conventions are generated. Empty or irrelevant files are omitted entirely.
 
-The `xcode-mcp-tools.md` file is always written to `.claude/` as a **source file** (not in `rules/`, so it is not automatically loaded into context). A `SessionStart` hook dynamically copies it into `.claude/rules/` only when the Xcode MCP server is configured, saving ~50 tokens per session when MCP is not in use. The hooks are installed only if the user opts in during Phase 4.
+After writing files, the skill also **suggests relevant external Agent Skills** (Phase 7) based on the detected stack: e.g. a SwiftData skill only when SwiftData is used, or the `xcode-mcp-tools` skill when the Xcode MCP server is available. It never auto-installs; it offers to run the install and leaves activation to the user.
 
 ## Workflow
 
-This skill executes 6 phases in order. Do NOT skip phases. Do NOT assume answers, every placeholder must be backed by evidence or explicit user confirmation.
+This skill executes 7 phases in order. Do NOT skip phases. Do NOT assume answers, every placeholder must be backed by evidence or explicit user confirmation.
 
 ---
 
@@ -125,7 +121,7 @@ After all agents report:
 2. Mark ambiguous placeholders: `[NEEDS VERIFICATION: <what was found>]`
 3. For path-scoped rules files, set the `paths:` frontmatter to match actual project directories found by the repo scanner (e.g., if tests are in `AppTests/`, use `**/AppTests/**` not a generic pattern)
 4. Delete the `[Fill in: Include this file ONLY IF ...]` instruction line from each rules file, it is a generation directive, not output content
-5. The "Xcode MCP Tools" section in the `CLAUDE.md` is always included (static, brief). The `xcode-mcp-tools.md` rule content is always generated but written to `.claude/xcode-mcp-tools.md` (source location), NOT to `.claude/rules/`. A SessionStart hook manages copying it into `.claude/rules/` at runtime, see Phase 6
+5. The slim "Xcode MCP" section in `CLAUDE.md` is always included (static, brief). It states the MCP-over-shell preference and points at the `xcode-mcp-tools` skill for the full tool reference; no separate rule file or hook is generated. The full reference lives in that external skill, suggested in Phase 7 when MCP is available
 6. Verify the `CLAUDE.md` draft is under 200 lines. If over, move excess content into the appropriate rules file
 
 ### Content Quality Constraints
@@ -200,25 +196,7 @@ Call `AskUserQuestion` to ask a final wrap-up question. Use the following struct
 
 If the user provides additional rules, place them in the most relevant rules file, or in the root CLAUDE.md if they are universal.
 
-### 4d: Xcode MCP Hooks
-
-Ask the user whether to install Xcode MCP hooks using `AskUserQuestion`:
-
-```
-question: "Would you like to install Xcode MCP hooks for this project?"
-header: "MCP Hooks"
-options:
-  - label: "Both hooks (Recommended)"
-    description: "SessionStart hook (loads MCP tool rules only when MCP is configured, saves tokens) + guard hook (blocks accidental xcodebuild shell usage when MCP is active)"
-  - label: "SessionStart hook only"
-    description: "Dynamic rule loading for token efficiency. No shell command blocking."
-  - label: "No hooks"
-    description: "The Xcode MCP rule file will always be loaded into context regardless of MCP availability."
-```
-
-Store the user's choice for Phase 6. If the user selects "No hooks", write `xcode-mcp-tools.md` directly into `.claude/rules/` instead (always loaded, less token-efficient).
-
-### 4e: Fill Remaining Placeholders
+### 4d: Fill Remaining Placeholders
 
 Use answers to fill all `[NEEDS VERIFICATION: ...]` markers across all files.
 
@@ -278,8 +256,7 @@ For existing `.claude/rules/*.md` files that have no corresponding template in t
    - No remaining `[Fill in: ...]` placeholders
    - No remaining `[NEEDS VERIFICATION: ...]` markers
    - No remaining `[Fill in: Include this file ONLY IF ...]` directives
-   - The "Xcode MCP Tools" section is present in the root CLAUDE.md (static, always included)
-   - `xcode-mcp-tools.md` is written to the correct location based on Phase 4d answer (`.claude/` with hooks, or `.claude/rules/` without hooks)
+   - The slim "Xcode MCP" section is present in the root CLAUDE.md (static, always included; points at the `xcode-mcp-tools` skill)
    - Root CLAUDE.md is under 200 lines
    - Path-scoped rules have correct `paths:` frontmatter matching actual project directories
    - All instructions are concrete and verifiable (not vague descriptions)
@@ -294,52 +271,9 @@ For existing `.claude/rules/*.md` files that have no corresponding template in t
 3. Write all files:
    - `CLAUDE.md` at the repository root
    - Each rules file into `.claude/rules/`
-   - `xcode-mcp-tools.md` into `.claude/` (source location, not `rules/`), unless user chose "No hooks" in Phase 4d, in which case write it directly into `.claude/rules/`
    - If overflow content was generated or Phase 5b migrated content: create `.claude/skills/rule-docs/` directory, write SKILL.md and each reference file into `references/`
 
-4. Install Xcode MCP hooks based on Phase 4d answer:
-
-   **If "Both hooks" or "SessionStart hook only":**
-   - Create `.claude/hooks/` directory
-   - Write `xcode-mcp-session.sh` from skill assets into `.claude/hooks/`
-   - Add `SessionStart` hook entry to `.claude/settings.json` (create the file if needed, merge if it exists):
-     ```json
-     {
-       "hooks": {
-         "SessionStart": [{
-           "matcher": "startup|resume",
-           "hooks": [{
-             "type": "command",
-             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/xcode-mcp-session.sh"
-           }]
-         }]
-       }
-     }
-     ```
-   - Add `.claude/rules/xcode-mcp-tools.md` to `.gitignore` (it is dynamically managed by the hook)
-
-   **If "Both hooks":**
-   - Additionally write `xcode-mcp-guard.sh` from skill assets into `.claude/hooks/`
-   - Add `PreToolUse` hook entry to `.claude/settings.json`:
-     ```json
-     {
-       "hooks": {
-         "PreToolUse": [{
-           "matcher": "Bash",
-           "hooks": [{
-             "type": "command",
-             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/xcode-mcp-guard.sh"
-           }]
-         }]
-       }
-     }
-     ```
-
-   **If "No hooks":**
-   - Write `xcode-mcp-tools.md` directly into `.claude/rules/` (always loaded, less token-efficient)
-   - Skip hook installation
-
-5. Show summary:
+4. Show summary:
    ```
    Onboarding complete. Files written:
 
@@ -352,14 +286,56 @@ For existing `.claude/rules/*.md` files that have no corresponding template in t
    - Dependencies: [manager] ([count] packages)
    - Testing: [framework]
 
-   Xcode MCP tools:
-   - MCP tool reference: .claude/xcode-mcp-tools.md
-   - [Hooks installed / No hooks (rule always loaded in context)]
-
-   To configure the Xcode MCP server:
-   https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode
-
    Claude Code will now load CLAUDE.md every session and load rules files when working with matching file paths.
+   ```
+
+Then proceed to Phase 7.
+
+---
+
+## Phase 7: Skill Suggestions
+
+Suggest external Agent Skills that fit THIS project's stack. Never suggest an irrelevant skill (e.g. no SwiftData skill for a Core Data project).
+
+### 7a: Evaluate the Catalog
+
+1. Read the catalog: `assets/skill-suggestions.md`
+2. For EACH skill entry, evaluate its **Gate** against the Phase 2 findings (concurrency model, persistence framework, UI framework, Xcode MCP availability). If a signal needed by a gate was not captured during analysis, confirm it directly with a quick check before deciding; for example, grep the source for `import SwiftData` / `@Model` before deciding the SwiftData gate, and re-check whether `mcp__xcode__XcodeLS` exists in the session for the Xcode MCP gate.
+3. Build the **relevant subset**: only skills whose gate matches. Omit the rest entirely (do not mention skills that don't apply).
+4. **If the subset is empty**, output one line and finish: `No additional skills to suggest for this stack.` Do not call `AskUserQuestion`.
+
+### 7b: Present the Checklist
+
+Present the relevant subset with a single multi-select `AskUserQuestion` (this is an interview question: it MUST use the tool, never prose). One option per relevant skill (at most 3, within the 4-option limit):
+
+```
+question: "Based on your stack, these Agent Skills could help. Which would you like to install? (optional: select any, or none)"
+header: "Add skills"
+multiSelect: true
+options:
+  - label: "<skill name>"
+    description: "<one-line value>. Maintainer: <maintainer>. Source: github.com/<repo>."
+  # ...one per relevant skill
+```
+
+If the `xcode-mcp-tools` skill is among the options, disclose in its description that it is maintained by the ios-onboarder author.
+
+If the user selects none, output `No skills installed. You can revisit the suggestions in .claude/skills any time.` and finish.
+
+### 7c: Install Selected Skills
+
+The onboarder can run `npx skills add ...` itself, but it CANNOT invoke slash commands (`/plugin ...`, `/reload-plugins`), which are user-only, and it CANNOT activate a newly installed skill. So for EACH selected skill:
+
+1. **Offer to run the install** via the catalog's **npx** command (`npx skills add <repo> --skill <name> -a claude-code -y`). This is the only install the onboarder can execute directly, and it works across host CLIs.
+2. If the user agrees, run it, then **verify** the skill landed: check that `~/.claude/skills/<name>` or `.claude/skills/<name>` now exists. The `npx skills` CLI has known symlink bugs; if the directory/symlink is missing, report it and fall through to step 3.
+3. **Always also print** the catalog's Claude Code native **plugin** commands for the user to run manually (more reliable, no Node dependency):
+   ```
+   /plugin marketplace add <repo>
+   /plugin install <name>@<marketplace>
+   ```
+4. **Always finish** the section with the activation reminder (the onboarder cannot do this):
+   ```
+   Installed skills are not active until you run /reload-plugins (or restart the session). I can't run that for you; slash commands are user-only.
    ```
 
 ---
