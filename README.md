@@ -159,10 +159,15 @@ If the [Xcode MCP server](https://developer.apple.com/documentation/xcode/giving
 
 | MCP Tool (`mcp__xcode__*`) | What It Adds |
 |---|---|
-| **GetTestList** | Exact test plan configuration (targets, enabled/disabled tests, tags) |
+| **XcodeListWindows** | Entry point: resolves the `tabIdentifier` every other Xcode MCP tool requires |
 | **XcodeLS** | Navigator structure and target membership (may differ from disk layout) |
+| **GetTestList** | Exact test plan configuration (targets, enabled/disabled tests, tags) |
 | **XcodeListNavigatorIssues** | Package resolution problems, config warnings, workspace health |
 | **GetBuildLog** | SwiftLint warnings, deprecation notices from most recent build |
+| **GetTargetBuildSettings** _(Xcode 27)_ | Resolved deployment target, Swift language mode, signing, Info.plist strategy |
+| **XcodeListSchemes** / **XcodeListRunDestinations** _(Xcode 27)_ | Scheme inventory with sharing status, supported run destinations |
+
+The analyzer is strictly read-only: it never triggers a build, run, or any project mutation. Tools marked _(Xcode 27)_ degrade gracefully on Xcode 26.3.
 
 When MCP data is available, it takes precedence over filesystem scanning for test plans and project structure (Xcode's project model is authoritative). Without MCP, the three core agents provide sufficient analysis through filesystem scanning alone.
 

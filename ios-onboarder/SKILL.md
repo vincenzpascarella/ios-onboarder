@@ -91,13 +91,13 @@ To detect availability: check if `mcp__xcode__XcodeLS` exists as an available to
 
 **If Xcode MCP is available**, spawn a FOURTH agent in parallel with the other three: `ios-xcode-mcp-analyzer`:
 ```
-Use the Xcode MCP server tools (prefixed mcp__xcode__) to extract and report project model data unavailable through filesystem scanning. If any tool call fails, report the failure and continue with the remaining tools.
+Use the Xcode MCP server tools (prefixed mcp__xcode__) to extract and report project model data unavailable through filesystem scanning: test plans, navigator structure, resolved build settings, scheme/destination inventory, project health issues, and build diagnostics. Resolve a tabIdentifier via XcodeListWindows first, then reuse it for every subsequent call. Stay strictly read-only: never build, run, test, or mutate the project. If any tool call fails, report the failure and continue with the remaining tools; treat "tool not found" on an Xcode 27 tool as a version limitation, not an error.
 ```
 
 **If Xcode MCP is NOT available**, skip this agent. The three core agents provide sufficient data through filesystem analysis alone. Inform the user:
 ```
 Xcode MCP server not detected in this project. Analysis will use filesystem scanning.
-For richer project model data (test plans, navigator structure, build diagnostics), configure the Xcode MCP server: https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode
+For richer project model data (test plans, navigator structure, resolved build settings, scheme/destination inventory, build diagnostics), configure the Xcode MCP server: https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode
 ```
 
 Wait for ALL spawned agents to complete before proceeding.
