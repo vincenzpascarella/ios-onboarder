@@ -128,14 +128,7 @@ Features/FeatureName/
 
 ## Xcode MCP
 
-When the Xcode MCP server is available, prefer MCP tools over shell commands:
-
-- **Build:** `BuildProject` after every code change, not `xcodebuild`
-- **Docs:** `DocumentationSearch` before any unfamiliar Apple API; never assume overloads exist
-- **Preview:** `RenderPreview` to verify SwiftUI view changes
-- **Project ops:** `XcodeWrite` / `XcodeRead` / `XcodeUpdate` to preserve `.xcodeproj` integrity
-
-@.claude/rules/xcode-mcp-tools.md
+When the Xcode MCP server is available, prefer MCP tools over shell commands (e.g., `BuildProject` over `xcodebuild`, `DocumentationSearch` before unfamiliar Apple APIs, and `XcodeWrite` / `XcodeRead` / `XcodeUpdate` to preserve `.xcodeproj` integrity).
 
 ---
 

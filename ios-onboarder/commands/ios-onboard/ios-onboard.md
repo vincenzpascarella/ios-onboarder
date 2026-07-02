@@ -27,7 +27,7 @@ Before starting, verify:
 
 ## Execution
 
-Invoke the `ios-onboarder` skill to run the full 6-phase workflow:
+Invoke the `ios-onboarder` skill to run the full 7-phase workflow:
 
 1. Load templates from `assets/templates/` (root CLAUDE.md + rules files)
 2. Run parallel repository analysis (structure, dependencies, architecture)
@@ -35,6 +35,7 @@ Invoke the `ios-onboarder` skill to run the full 6-phase workflow:
 4. Interview the user to verify findings and fill gaps
 5. Resolve conflicts with any existing CLAUDE.md or .claude/rules/ files
 6. Write the final files: CLAUDE.md at repo root, rules in .claude/rules/
+7. Suggest relevant external Agent Skills for the detected stack
 
 ## Working Directory
 

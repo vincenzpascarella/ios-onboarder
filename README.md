@@ -11,6 +11,7 @@ When you run `/ios-onboarder:ios-onboard` in an iOS project, the tool:
 3. **Interviews** you to verify findings and fill gaps, never assumes
 4. **Merges** with any existing instruction files through semantic conflict resolution
 5. **Generates** an optimized root `CLAUDE.md` plus path-scoped `.claude/rules/` files
+6. **Suggests** relevant external Agent Skills for your stack (see [Suggested Skills](#suggested-skills))
 
 ### Why Multiple Files?
 
@@ -26,7 +27,6 @@ Per the [official Claude Code memory guidelines](https://code.claude.com/docs/en
 ```
 CLAUDE.md                          ← Under 200 lines: project identity, build commands, core rules
 .claude/
-  xcode-mcp-tools.md               ← Xcode MCP tool reference (source, not loaded directly)
   rules/
     architecture.md                ← Architecture pattern and layer rules
     ui-framework.md                ← SwiftUI/UIKit conventions (paths: **/*.swift)
@@ -35,9 +35,6 @@ CLAUDE.md                          ← Under 200 lines: project identity, build 
     networking.md                  ← API conventions (paths: network directories)
     dependencies.md                ← Package manager rules and policies
     error-handling.md              ← Error types, logging (paths: **/*.swift)
-  hooks/                           ← Optional: installed only if user opts in
-    xcode-mcp-session.sh           ← SessionStart hook: activates MCP rules when server is present
-    xcode-mcp-guard.sh             ← PreToolUse hook: blocks xcodebuild when MCP is configured
   skills/
     rule-docs/                     ← Optional: generated only when rules overflow 80 lines
       SKILL.md                     ← Navigation hub for all extended reference material
@@ -47,7 +44,7 @@ CLAUDE.md                          ← Under 200 lines: project identity, build 
 
 Only rules files with detected or confirmed conventions are generated. Empty topics are omitted entirely.
 
-The `xcode-mcp-tools.md` file is always written to `.claude/` as a source file. A `SessionStart` hook copies it into `.claude/rules/` only when the Xcode MCP server is configured, saving context tokens in sessions where MCP is not in use.
+After writing files, the tool suggests relevant external Agent Skills for your stack (see [Suggested Skills](#suggested-skills)).
 
 ### Generated CLAUDE.md Sections
 
@@ -69,7 +66,7 @@ Every generated `CLAUDE.md` follows a consistent structure derived from the proj
 | **Environment** | Schemes, config method, CI, and `CLAUDE.local.md` reminder |
 | **Git** | Branch naming, commit format, and PR policy |
 | **Workflow** | Pre-coding checks, plan mode areas, definition of done, and safety guardrails |
-| **Xcode MCP** | MCP tool preferences (present only when Xcode MCP is configured) |
+| **Xcode MCP** | Slim MCP-over-shell preference plus a pointer to the `xcode-mcp-tools` skill for the full reference |
 
 ## Installation
 
@@ -162,12 +159,33 @@ If the [Xcode MCP server](https://developer.apple.com/documentation/xcode/giving
 
 | MCP Tool (`mcp__xcode__*`) | What It Adds |
 |---|---|
-| **GetTestList** | Exact test plan configuration (targets, enabled/disabled tests, tags) |
+| **XcodeListWindows** | Entry point: resolves the `tabIdentifier` every other Xcode MCP tool requires |
 | **XcodeLS** | Navigator structure and target membership (may differ from disk layout) |
+| **GetTestList** | Exact test plan configuration (targets, enabled/disabled tests, tags) |
 | **XcodeListNavigatorIssues** | Package resolution problems, config warnings, workspace health |
 | **GetBuildLog** | SwiftLint warnings, deprecation notices from most recent build |
+| **GetTargetBuildSettings** _(Xcode 27)_ | Resolved deployment target, Swift language mode, signing, Info.plist strategy |
+| **XcodeListSchemes** / **XcodeListRunDestinations** _(Xcode 27)_ | Scheme inventory with sharing status, supported run destinations |
+
+The analyzer is strictly read-only: it never triggers a build, run, or any project mutation. Tools marked _(Xcode 27)_ degrade gracefully on Xcode 26.3.
 
 When MCP data is available, it takes precedence over filesystem scanning for test plans and project structure (Xcode's project model is authoritative). Without MCP, the three core agents provide sufficient analysis through filesystem scanning alone.
+
+## Suggested Skills
+
+After writing your instruction files, the tool suggests external [Agent Skills](https://code.claude.com/docs/en/skills) that fit **your** stack, and only those. A SwiftData skill is offered only when SwiftData is actually used; the Xcode MCP skill only when the Xcode MCP server is available. Irrelevant skills are never shown.
+
+Suggestions are presented as an optional multi-select checklist. For each skill you pick, the tool offers to run the install (`npx skills add …`) and also prints the native Claude Code `/plugin` commands. Because a newly installed skill isn't active until you run `/reload-plugins` (a user-only command), the tool always ends with that reminder: it can't activate skills for you.
+
+Current catalog:
+
+| Skill | Source | Suggested when |
+|---|---|---|
+| [Swift Concurrency](https://github.com/AvdLee/Swift-Concurrency-Agent-Skill) | AvdLee | async/await, Combine→async migration, or Swift 6 / strict concurrency |
+| [SwiftData Pro](https://github.com/twostraws/SwiftData-Agent-Skill) | twostraws | `import SwiftData` / `@Model` detected |
+| [Xcode MCP Tools](https://github.com/vincenzpascarella/xcode-mcp-tools-skill) | vincenzpascarella | Xcode MCP server configured (full reference for all `mcp__xcode__*` tools) |
+
+The catalog lives in [`ios-onboarder/assets/skill-suggestions.md`](ios-onboarder/assets/skill-suggestions.md). Add an entry there, with a repo, a detection **Gate**, and install commands, to suggest more skills.
 
 ## Plugin Structure
 
@@ -186,11 +204,9 @@ ios-onboarder/                               # Repo root
 │   └── plugins/
 │       └── ios-onboarder.js                 # OpenCode plugin entry point
 ├── ios-onboarder/
-│   ├── SKILL.md                             # 6-phase onboarding workflow
+│   ├── SKILL.md                             # 7-phase onboarding workflow
 │   ├── assets/
-│   │   ├── hooks/
-│   │   │   ├── xcode-mcp-session.sh         # SessionStart hook template
-│   │   │   └── xcode-mcp-guard.sh           # PreToolUse hook template
+│   │   ├── skill-suggestions.md             # Catalog of external skills to suggest (Phase 7)
 │   │   └── templates/
 │   │       ├── claude-md.md                  # Root CLAUDE.md template
 │   │       ├── rules/
@@ -200,8 +216,7 @@ ios-onboarder/                               # Repo root
 │   │       │   ├── code-style.md             # Code style rules template
 │   │       │   ├── networking.md             # Networking rules template
 │   │       │   ├── dependencies.md           # Dependencies rules template
-│   │       │   ├── error-handling.md
-│   │       │   └── xcode-mcp-tools.md
+│   │       │   └── error-handling.md
 │   │       └── skills/
 │   │           └── rule-docs/                # Reference skill template (on-demand docs)
 │   │               ├── SKILL.md
@@ -228,7 +243,7 @@ The plugin exposes two entry points:
 | Entry point | Name | Role |
 |---|---|---|
 | **Command** | `ios-onboard` | User-facing entry point. Runs pre-flight checks (verifies iOS project, warns on uncommitted changes), then delegates to the skill. **This is what you invoke.** |
-| **Skill** | `ios-onboarder` | The full 6-phase implementation. Invoked by the `ios-onboard` command only; bypasses pre-flight checks if called directly. |
+| **Skill** | `ios-onboarder` | The full 7-phase implementation. Invoked by the `ios-onboard` command only; bypasses pre-flight checks if called directly. |
 
 ## Design Principles
 
