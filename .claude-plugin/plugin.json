@@ -21,5 +21,15 @@
   ],
   "skills": [
     "./ios-onboarder"
+  ],
+  "commands": [
+    "./ios-onboarder/commands/ios-onboard/ios-onboard.md"
+  ],
+  "agents": [
+    "./ios-onboarder/agents/ios-repo-scanner.md",
+    "./ios-onboarder/agents/ios-dependency-scanner.md",
+    "./ios-onboarder/agents/ios-architecture-scanner.md",
+    "./ios-onboarder/agents/ios-xcode-mcp-analyzer.md",
+    "./ios-onboarder/agents/ios-rules-conflict-resolver.md"
   ]
 }

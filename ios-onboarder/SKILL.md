@@ -318,8 +318,6 @@ options:
   # ...one per relevant skill
 ```
 
-If the `xcode-mcp-tools` skill is among the options, disclose in its description that it is maintained by the ios-onboarder author.
-
 If the user selects none, output `No skills installed. You can revisit the suggestions in .claude/skills any time.` and finish.
 
 ### 7c: Install Selected Skills
