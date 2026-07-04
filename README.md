@@ -225,12 +225,18 @@ ios-onboarder/                               # Repo root
 │   ├── commands/
 │   │   └── ios-onboard/
 │   │       └── ios-onboard.md                # /ios-onboarder:ios-onboard entry point
-│   └── agents/
-│       ├── ios-repo-scanner.md               # Project structure analysis
-│       ├── ios-dependency-scanner.md         # Dependency & tech stack analysis
-│       ├── ios-architecture-scanner.md       # Architecture & pattern detection
-│       ├── ios-xcode-mcp-analyzer.md         # Xcode MCP integration (optional)
-│       └── ios-rules-conflict-resolver.md    # Multi-file conflict resolution
+│   ├── agents/                              # Claude Code subagents (model: sonnet, tools)
+│   │   ├── ios-repo-scanner.md               # Project structure analysis
+│   │   ├── ios-dependency-scanner.md         # Dependency & tech stack analysis
+│   │   ├── ios-architecture-scanner.md       # Architecture & pattern detection
+│   │   ├── ios-xcode-mcp-analyzer.md         # Xcode MCP integration (optional)
+│   │   └── ios-rules-conflict-resolver.md    # Multi-file conflict resolution
+│   └── agents-cursor/                        # Cursor-native copies (model: inherit, readonly)
+│       ├── ios-repo-scanner.md
+│       ├── ios-dependency-scanner.md
+│       ├── ios-architecture-scanner.md
+│       ├── ios-xcode-mcp-analyzer.md
+│       └── ios-rules-conflict-resolver.md
 ├── package.json
 ├── README.md
 └── LICENSE

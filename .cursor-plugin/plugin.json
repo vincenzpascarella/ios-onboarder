@@ -20,5 +20,15 @@
     "mobile",
     "rules"
   ],
-  "skills": "./"
+  "skills": "./",
+  "commands": [
+    "./ios-onboarder/commands/ios-onboard/ios-onboard.md"
+  ],
+  "agents": [
+    "./ios-onboarder/agents-cursor/ios-repo-scanner.md",
+    "./ios-onboarder/agents-cursor/ios-dependency-scanner.md",
+    "./ios-onboarder/agents-cursor/ios-architecture-scanner.md",
+    "./ios-onboarder/agents-cursor/ios-xcode-mcp-analyzer.md",
+    "./ios-onboarder/agents-cursor/ios-rules-conflict-resolver.md"
+  ]
 }
