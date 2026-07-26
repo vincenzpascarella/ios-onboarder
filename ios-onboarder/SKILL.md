@@ -1,12 +1,19 @@
 ---
 name: ios-onboarder
-description: Skill for iOS repository onboarding. Generates an optimized CLAUDE.md and .claude/rules/ files by scanning project structure, dependencies, architecture patterns, and conducting an interactive interview. Use ONLY explicitly requested by the user or by the `ios-onboard` command.
+description: Skill for iOS repository onboarding. Generates an optimized CLAUDE.md and .claude/rules/ files by scanning project structure, dependencies, architecture patterns, and conducting an interactive interview. Also translates an existing onboarding into other AI agents' formats (Cursor .mdc, AGENTS.md for Codex/Gemini/Kimi). Use when the user asks to onboard an iOS repository, or to translate/convert existing CLAUDE.md instructions for another agent, or via the `ios-onboard` / `ios-translate` commands.
 allowed-tools: AskUserQuestion
 ---
 
 # iOS Onboarding Tool
 
-Generate project-specific Claude Code instructions for an iOS repository: an optimized `CLAUDE.md` (<200 lines) plus path-scoped `.claude/rules/` files. All through automated analysis and interactive verification.
+Generate project-specific Claude Code instructions for an iOS repository: an optimized `CLAUDE.md` (<200 lines) plus path-scoped `.claude/rules/` files. All through automated analysis and interactive verification. Optionally translate that output into other agents' formats.
+
+## Entry Modes
+
+Decide which mode applies before running any phase:
+
+- **Full onboard (default):** the repository has no generated `CLAUDE.md`, or the user asks to onboard / analyze / generate instructions. Run Phases 1 to 8 in order.
+- **Translate only:** a `CLAUDE.md` already exists AND the user's intent is to convert it for another agent (e.g. "translate my CLAUDE.md to Cursor", "make this work with Codex", or the `ios-translate` command). Skip Phases 1 to 7 and run **Phase 8 only**, treating the existing `CLAUDE.md` + `.claude/rules/` as the canonical source. If the intent is ambiguous, ask through the interactivity ladder.
 
 ## Output Structure
 
@@ -33,7 +40,22 @@ After writing files, the skill also **suggests relevant external Agent Skills** 
 
 ## Workflow
 
-This skill executes 7 phases in order. Do NOT skip phases. Do NOT assume answers, every placeholder must be backed by evidence or explicit user confirmation.
+This skill executes 8 phases in order. Do NOT skip phases. Do NOT assume answers, every placeholder must be backed by evidence or explicit user confirmation.
+
+Phases 1 to 7 generate the canonical Claude Code output. Phase 8 optionally translates that output into other agents' formats.
+
+---
+
+## Asking the user (interactivity ladder)
+
+Whenever a phase needs an answer from the user, obtain it through the FIRST available rung of this ladder. Interactivity is an enhancement layer, never a hard dependency: this skill must also run on agents that have no structured-question tool.
+
+1. **Structured tool, if present.** If `AskUserQuestion` (or a host equivalent) is available, use it. This is the default on Claude Code.
+2. **Prose with an explicit closed set.** If no such tool exists, ask the question as plain text and WAIT for the reply. Always restate the allowed answers as a closed list (e.g. `Reply with any of: cursor, codex, gemini, all, none`) so the selection stays unambiguous.
+3. **Parameter or config.** For non-interactive runs (CI, headless, autonomous), read the answer from an invocation argument or config value instead of asking.
+4. **Safe default, never block.** If no rung yields an answer, choose the documented safe default for that question and proceed. Never hang waiting on a tool or a human that is not there.
+
+Wherever a phase says "ask" or "call `AskUserQuestion`", it means "obtain the answer through this ladder". Ask one question at a time and wait for each answer.
 
 ---
 
@@ -149,7 +171,7 @@ Do NOT show drafts to the user yet.
 
 Present findings and resolve ambiguities. This is the MOST IMPORTANT phase.
 
-> **MANDATORY TOOL RULE:** Every question in this phase, without exception, MUST be asked via the `AskUserQuestion` tool. Never write questions as prose text in your response. If you are about to type a question mark outside a tool call, stop and use the tool instead.
+> **Interactivity:** Every question in this phase goes through the interactivity ladder (see "Asking the user"). On hosts with `AskUserQuestion`, that means the tool; on hosts without it, prose with an explicit closed set. Do not skip questions and do not batch them: ask one at a time and wait for each answer.
 
 ### 4a: Present Analysis Summary
 
@@ -179,7 +201,7 @@ I need your input on [Z] areas.
 
 ### 4b: Resolve Ambiguities
 
-For EACH ambiguous finding, call `AskUserQuestion` with a single focused question. Do NOT output questions as prose, always use the tool. Wait for the answer before asking the next question.
+For EACH ambiguous finding, ask a single focused question through the interactivity ladder. Wait for the answer before asking the next question.
 
 Use the following question formats as structural templates (adapt the bracketed placeholders to your actual findings):
 - **Multiple-choice(when narrowing down options):** "I found multiple approaches for [topic]: [Option A], [Option B], etc. Which is primary for [specific context]? (a) [Option A] (b) [Option B] ... [Option N] (last option) Depends on the use case"
@@ -190,7 +212,7 @@ Do not exceed 15 questions total.
 
 ### 4c: Gather Additional Context
 
-Call `AskUserQuestion` to ask a final wrap-up question. Use the following structure, but dynamically generate the examples:
+Ask a final wrap-up question through the interactivity ladder. Use the following structure, but dynamically generate the examples:
 
 "Is there anything else about this project's conventions or constraints I should capture? (e.g., [insert 2-3 examples targeting unclear areas or edge cases in this codebase; fall back to standard iOS conventions if needed])"
 
@@ -245,7 +267,7 @@ For existing `.claude/rules/*.md` files that have no corresponding template in t
    - **Project-specific and relevant:** suggest merging useful rules into the closest generated rules file, or preserving as-is if the topic is distinct
    - **Meta/process content:** suggest removal or migration to the `/rule-docs` skill, explaining the reasoning. Removal when the content has no practical value; migration to `.claude/skills/rule-docs/references/` when it contains useful processes that shouldn't consume tokens every turn
    - **Standard Swift knowledge:** suggest removal, explaining Claude already knows these conventions
-3. Present each finding to the user via `AskUserQuestion` with the classification and recommendation
+3. Present each finding to the user through the interactivity ladder with the classification and recommendation
 4. Apply user decisions
 
 ---
@@ -260,7 +282,6 @@ For existing `.claude/rules/*.md` files that have no corresponding template in t
    - Root CLAUDE.md is under 200 lines
    - Path-scoped rules have correct `paths:` frontmatter matching actual project directories
    - All instructions are concrete and verifiable (not vague descriptions)
-   - Generation date is set to today's date
    - Each `.claude/rules/*.md` file is under 80 lines
    - No standard Swift/iOS knowledge in any rules file
    - Maximum 1 code example per pattern in rules files, each under 15 lines
@@ -302,11 +323,11 @@ Suggest external Agent Skills that fit THIS project's stack. Never suggest an ir
 1. Read the catalog: `assets/skill-suggestions.md`
 2. For EACH skill entry, evaluate its **Gate** against the Phase 2 findings (concurrency model, persistence framework, UI framework, Xcode MCP availability). If a signal needed by a gate was not captured during analysis, confirm it directly with a quick check before deciding; for example, grep the source for `import SwiftData` / `@Model` before deciding the SwiftData gate, and re-check whether `mcp__xcode__XcodeLS` exists in the session for the Xcode MCP gate.
 3. Build the **relevant subset**: only skills whose gate matches. Omit the rest entirely (do not mention skills that don't apply).
-4. **If the subset is empty**, output one line and finish: `No additional skills to suggest for this stack.` Do not call `AskUserQuestion`.
+4. **If the subset is empty**, output one line, then proceed to Phase 8: `No additional skills to suggest for this stack.` Do not ask a question in this case.
 
 ### 7b: Present the Checklist
 
-Present the relevant subset with a single multi-select `AskUserQuestion` (this is an interview question: it MUST use the tool, never prose). One option per relevant skill (at most 3, within the 4-option limit):
+Present the relevant subset as a single multi-select question through the interactivity ladder (on hosts without a structured tool, list the options as a closed set in prose). One option per relevant skill (at most 3, within the 4-option limit):
 
 ```
 question: "Based on your stack, these Agent Skills could help. Which would you like to install? (optional: select any, or none)"
@@ -318,7 +339,7 @@ options:
   # ...one per relevant skill
 ```
 
-If the user selects none, output `No skills installed. You can revisit the suggestions in .claude/skills any time.` and finish.
+If the user selects none, output `No skills installed. You can revisit the suggestions in .claude/skills any time.` then proceed to Phase 8.
 
 ### 7c: Print Install Commands (never run them)
 
@@ -339,6 +360,63 @@ The onboarder does NOT install anything itself. Its role is to print the command
    Installed skills are not active until you run /reload-plugins (or restart the session). I can't run that for you; slash commands are user-only.
    ```
 
+Then proceed to Phase 8.
+
+---
+
+## Phase 8: Translate to Other Agents
+
+Optionally translate the canonical Claude Code output into other agents' native formats. The `CLAUDE.md` + `.claude/rules/` written by the earlier phases (or, in translate-only mode, the ones already in the repo) are the **canonical source**; every other format is a translation of them. Run this phase inline. Do NOT spawn a subagent for it.
+
+### 8a: Offer translation
+
+If no `CLAUDE.md` exists yet, skip this phase (there is nothing to translate). Otherwise ask, through the interactivity ladder:
+
+```
+Your Claude Code onboarding is ready. Want me to also generate instructions for other AI agents?
+Reply with any of: cursor, codex, gemini, kimi, all, none
+```
+
+If the answer is `none` (or empty on a non-interactive run), finish here. Do not write any translation files.
+
+### 8b: Resolve targets
+
+1. **Detect the host agent** (best effort): infer which agent is running this skill from available tools (e.g. `AskUserQuestion` present implies Claude Code) and any host env markers. Detection only sets a default; it never decides the outcome.
+2. Map the user's answer (plus, if useful, the detected host) to the concrete target set. `all` means every target below.
+3. Group targets by output format:
+   - **Cursor** uses its own native format.
+   - **Codex, Gemini, Kimi** share the `AGENTS.md` format (one shared `AGENTS.md`, generated once).
+
+### 8c: Apply each transform
+
+For EACH selected format, read its reference file and follow it exactly:
+
+| Format selected | Read before translating |
+|---|---|
+| Cursor | `assets/translations/cursor.md` |
+| Codex / Gemini / Kimi | `assets/translations/agents-md.md` |
+
+Each reference file specifies the target's conventions, the source-to-target mapping, and the common transforms (strip `@import` lines, reword "Claude", no provenance footer, genericize Xcode MCP tool names). Draft the target files in memory; do not write yet.
+
+### 8d: Conflict-check target files
+
+Before writing, check whether any target file already exists (`AGENTS.md`, `GEMINI.md`, `.cursor/rules/*.mdc`, `.agent-rules/*.md`, `docs/*.md`). For any that do, do NOT silently overwrite: show the user the existing content versus the draft and ask, through the interactivity ladder, whether to keep current, use the draft, or merge. This mirrors Phase 5 and applies even in translate-only mode (where Phase 5 did not run).
+
+### 8e: Write and summarize
+
+1. Write the accepted target files.
+2. Show a summary listing exactly what was written per agent, for example:
+   ```
+   Translation complete. Files written:
+
+   Cursor:
+     .cursor/rules/project.mdc + [N] scoped rules
+   AGENTS.md (Codex / Gemini / Kimi):
+     AGENTS.md + .agent-rules/[topics]
+
+   CLAUDE.md remains the source of truth. Re-run translation after changing it.
+   ```
+
 ---
 
 ## Critical Rules
@@ -355,7 +433,7 @@ The onboarder does NOT install anything itself. Its role is to print the command
 
 6. **Non-destructive reads:** All analysis is read-only. Files are only written in Phase 6, after user verification.
 
-7. **Respect existing work:** Never silently overwrite existing `CLAUDE.md` or rules files. Always go through conflict resolution.
+7. **Respect existing work:** Never silently overwrite an existing `CLAUDE.md`, rules file, or translation target file (`AGENTS.md`, `GEMINI.md`, `.cursor/rules/*`, `.agent-rules/*`). Always go through conflict resolution.
 
 8. **Path scoping:** Use actual directory paths detected in the repo for rules file `paths:` frontmatter, not generic patterns.
 
@@ -366,3 +444,5 @@ The onboarder does NOT install anything itself. Its role is to print the command
 11. **80 lines budget:** Rules files max 80 lines with flexible allocation (content + optional decision tree + optional checklist).
 
 12. **Reference skill for overflow:** Extended content for any rule topic goes to `.claude/skills/rule-docs/references/`, not into rules files. The skill is generic; it applies to all rules.
+
+13. **Canonical source:** `CLAUDE.md` + `.claude/rules/` are canonical. Other agents' files (Cursor, AGENTS.md family) are translations generated from them in Phase 8, never authored as source. After changing the canonical files, re-translate rather than editing a translated file by hand.

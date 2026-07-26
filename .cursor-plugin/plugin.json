@@ -22,7 +22,8 @@
   ],
   "skills": "./",
   "commands": [
-    "./ios-onboarder/commands/ios-onboard/ios-onboard.md"
+    "./ios-onboarder/commands/ios-onboard/ios-onboard.md",
+    "./ios-onboarder/commands/ios-translate/ios-translate.md"
   ],
   "agents": [
     "./ios-onboarder/agents-cursor/ios-repo-scanner.md",
