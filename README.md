@@ -12,6 +12,7 @@ When you run `/ios-onboarder:ios-onboard` in an iOS project, the tool:
 4. **Merges** with any existing instruction files through semantic conflict resolution
 5. **Generates** an optimized root `CLAUDE.md` plus path-scoped `.claude/rules/` files
 6. **Suggests** relevant external Agent Skills for your stack (see [Suggested Skills](#suggested-skills))
+7. **Translates** the output into other agents' formats on request (see [Translating to Other Agents](#translating-to-other-agents))
 
 ### Why Multiple Files?
 
@@ -187,6 +188,29 @@ Current catalog:
 
 The catalog lives in [`ios-onboarder/assets/skill-suggestions.md`](ios-onboarder/assets/skill-suggestions.md). Add an entry there, with a repo, a detection **Gate**, and install commands, to suggest more skills.
 
+## Translating to Other Agents
+
+The `CLAUDE.md` + `.claude/rules/` output is canonical. On request, the tool translates it into other agents' native formats (Phase 8). It never hand-authors those files as a separate source: edit `CLAUDE.md` and re-translate.
+
+| Target | Output | Scoping |
+|---|---|---|
+| **Cursor** | `.cursor/rules/*.mdc` with `globs` + `alwaysApply` | Native selective loading, the closest match to `.claude/rules/` path scoping |
+| **Codex / Gemini / Kimi** | a lean root `AGENTS.md` (under 200 lines) + `.agent-rules/*.md` side files + `docs/` overflow | Flat: `AGENTS.md` carries the load-bearing rules; side files are reference the agent does not auto-load |
+
+Cursor is the highest-fidelity non-Claude target because `.mdc` + `globs` reproduces the path-scoped selective loading. The `AGENTS.md` family has no glob scoping, so its root file carries the essential rules and the side files hold directory-scoped detail for manual reference.
+
+The per-target transforms live in [`ios-onboarder/assets/translations/`](ios-onboarder/assets/translations/), one file per format, read only when that target is selected. Each file is both the machine instruction and human-readable documentation of what the output will look like. Add a new `translations/<agent>.md` to support another agent.
+
+### Three ways to translate
+
+- **Natural language (any skill-capable agent):** ask the skill directly, e.g. "translate my CLAUDE.md to Cursor" or "make this work with Codex". This is the portable path; it needs no command support.
+- **Command (Claude Code / Cursor):** `/ios-onboarder:ios-translate [cursor|codex|gemini|kimi|all]` runs translate-only against an existing `CLAUDE.md`, no re-scan.
+- **End of onboarding:** a fresh `ios-onboard` offers translation as its final step.
+
+### Running on agents without an interactive tool
+
+Every user question flows through an interactivity ladder: a structured tool (`AskUserQuestion`) when the host has one, otherwise a plain prose question with an explicit closed set of answers, otherwise an invocation argument, otherwise a safe default. The skill never hard-depends on a Claude-specific tool, so it runs on agents that lack one and on non-interactive (CI/headless) runs.
+
 ## Plugin Structure
 
 ```
@@ -204,9 +228,12 @@ ios-onboarder/                               # Repo root
 │   └── plugins/
 │       └── ios-onboarder.js                 # OpenCode plugin entry point
 ├── ios-onboarder/
-│   ├── SKILL.md                             # 7-phase onboarding workflow
+│   ├── SKILL.md                             # 8-phase onboarding + translation workflow
 │   ├── assets/
 │   │   ├── skill-suggestions.md             # Catalog of external skills to suggest (Phase 7)
+│   │   ├── translations/                     # Per-target transforms, read on demand (Phase 8)
+│   │   │   ├── cursor.md                     # Cursor .mdc + globs transform
+│   │   │   └── agents-md.md                  # AGENTS.md family (Codex/Gemini/Kimi) transform
 │   │   └── templates/
 │   │       ├── claude-md.md                  # Root CLAUDE.md template
 │   │       ├── rules/
@@ -223,8 +250,10 @@ ios-onboarder/                               # Repo root
 │   │               └── references/
 │   │                   └── topic-guide.md
 │   ├── commands/
-│   │   └── ios-onboard/
-│   │       └── ios-onboard.md                # /ios-onboarder:ios-onboard entry point
+│   │   ├── ios-onboard/
+│   │   │   └── ios-onboard.md                # /ios-onboarder:ios-onboard entry point
+│   │   └── ios-translate/
+│   │       └── ios-translate.md              # /ios-onboarder:ios-translate entry point
 │   ├── agents/                              # Claude Code subagents (model: sonnet, tools)
 │   │   ├── ios-repo-scanner.md               # Project structure analysis
 │   │   ├── ios-dependency-scanner.md         # Dependency & tech stack analysis
@@ -244,12 +273,13 @@ ios-onboarder/                               # Repo root
 
 ### Command vs Skill
 
-The plugin exposes two entry points:
+The plugin exposes three entry points:
 
 | Entry point | Name | Role |
 |---|---|---|
 | **Command** | `ios-onboard` | User-facing entry point. Runs pre-flight checks (verifies iOS project, warns on uncommitted changes), then delegates to the skill. **This is what you invoke.** |
-| **Skill** | `ios-onboarder` | The full 7-phase implementation. Invoked by the `ios-onboard` command only; bypasses pre-flight checks if called directly. |
+| **Command** | `ios-translate` | Translate-only wrapper. Runs Phase 8 against an existing `CLAUDE.md`, no re-scan. Sugar for hosts with command support; other agents trigger the same behavior in natural language. |
+| **Skill** | `ios-onboarder` | The full 8-phase implementation (onboard + translate). Invoked by the commands, or directly in natural language; bypasses pre-flight checks if called directly. |
 
 ## Design Principles
 
