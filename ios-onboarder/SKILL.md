@@ -29,7 +29,7 @@ CLAUDE.md                        ← Under 200 lines: project identity, build co
 
 Only rules files with detected or confirmed conventions are generated. Empty or irrelevant files are omitted entirely.
 
-After writing files, the skill also **suggests relevant external Agent Skills** (Phase 7) based on the detected stack: e.g. a SwiftData skill only when SwiftData is used, or the `xcode-mcp-tools` skill when the Xcode MCP server is available. It never auto-installs; it offers to run the install and leaves activation to the user.
+After writing files, the skill also **suggests relevant external Agent Skills** (Phase 7) based on the detected stack: e.g. a SwiftData skill only when SwiftData is used, or the `xcode-mcp-tools` skill when the Xcode MCP server is available. Suggestions come from a curated, fixed catalog (`assets/skill-suggestions.md`); the skill never installs anything itself. It prints the install commands for the user to review and run, and leaves activation to the user.
 
 ## Workflow
 
@@ -318,21 +318,22 @@ options:
   # ...one per relevant skill
 ```
 
-If the `xcode-mcp-tools` skill is among the options, disclose in its description that it is maintained by the ios-onboarder author.
-
 If the user selects none, output `No skills installed. You can revisit the suggestions in .claude/skills any time.` and finish.
 
-### 7c: Install Selected Skills
+### 7c: Print Install Commands (never run them)
 
-The onboarder can run `npx skills add ...` itself, but it CANNOT invoke slash commands (`/plugin ...`, `/reload-plugins`), which are user-only, and it CANNOT activate a newly installed skill. So for EACH selected skill:
+The onboarder does NOT install anything itself. Its role is to print the commands from the curated catalog so the USER can review and run them. For EACH selected skill:
 
-1. **Offer to run the install** via the catalog's **npx** command (`npx skills add <repo> --skill <name> -a claude-code -y`). This is the only install the onboarder can execute directly, and it works across host CLIs.
-2. If the user agrees, run it, then **verify** the skill landed: check that `~/.claude/skills/<name>` or `.claude/skills/<name>` now exists. The `npx skills` CLI has known symlink bugs; if the directory/symlink is missing, report it and fall through to step 3.
-3. **Always also print** the catalog's Claude Code native **plugin** commands for the user to run manually (more reliable, no Node dependency):
+1. **Print the catalog's `npx` command** verbatim (host-agnostic, the user runs it):
+   ```
+   npx skills add <repo> --skill <name> -a claude-code -y
+   ```
+2. **Also print** the catalog's Claude Code native **plugin** commands (no Node dependency):
    ```
    /plugin marketplace add <repo>
    /plugin install <name>@<marketplace>
    ```
+3. **State the trust boundary:** these commands come from the fixed suggestion catalog (`assets/skill-suggestions.md`) and install third-party skills that will run under the user's own trust once installed. The user should review each command before running it.
 4. **Always finish** the section with the activation reminder (the onboarder cannot do this):
    ```
    Installed skills are not active until you run /reload-plugins (or restart the session). I can't run that for you; slash commands are user-only.

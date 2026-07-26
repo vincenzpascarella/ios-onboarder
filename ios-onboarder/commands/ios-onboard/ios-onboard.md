@@ -1,12 +1,12 @@
 ---
 name: ios-onboard
-description: Onboard an iOS repository for Claude Code. Analyzes project structure, dependencies, architecture, and generates a lean CLAUDE.md plus .claude/rules/ files through interactive verification
+description: Onboard an iOS repository for AI coding agents. Analyzes project structure, dependencies, architecture, and generates a lean CLAUDE.md plus .claude/rules/ files through interactive verification
 argument-hint: "[optional: path to iOS project root, defaults to current directory]"
 ---
 
 # iOS Repository Onboarding
 
-Onboard an iOS project for Claude Code. Generates a root `CLAUDE.md` (under 200 lines) plus topic-specific `.claude/rules/` files with path scoping, per official Claude Code memory guidelines.
+Onboard an iOS project. Generates a root `CLAUDE.md` (under 200 lines) plus topic-specific `.claude/rules/` files with path scoping, per official Claude Code memory guidelines.
 
 ## Pre-flight Checks
 

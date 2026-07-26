@@ -3,7 +3,7 @@ name: ios-dependency-scanner
 description: Analyzes iOS project dependency management by reading Podfile, Package.swift, Cartfile, and project configuration to map the full tech stack
 model: sonnet
 maxTurns: 15
-tools: Read, Grep, Glob, LS, Bash
+tools: Read, Grep, Glob, LS
 ---
 
 # iOS Dependency & Tech Stack Scanner

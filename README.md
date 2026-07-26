@@ -1,6 +1,6 @@
 # ios-onboarder
 
-A Claude Code plugin that analyzes iOS repositories and generates optimized Claude Code instruction files through automated scanning and interactive verification.
+An agent skill that analyzes iOS repositories and generates optimized instruction files for AI coding agents through automated scanning and interactive verification.
 
 ## What It Does
 
@@ -173,9 +173,9 @@ When MCP data is available, it takes precedence over filesystem scanning for tes
 
 ## Suggested Skills
 
-After writing your instruction files, the tool suggests external [Agent Skills](https://code.claude.com/docs/en/skills) that fit **your** stack, and only those. A SwiftData skill is offered only when SwiftData is actually used; the Xcode MCP skill only when the Xcode MCP server is available. Irrelevant skills are never shown.
+After writing your instruction files, the tool suggests external [Agent Skills](https://github.com/vercel-labs/skills) that fit **your** stack, and only those. A SwiftData skill is offered only when SwiftData is actually used; the Xcode MCP skill only when the Xcode MCP server is available. Irrelevant skills are never shown.
 
-Suggestions are presented as an optional multi-select checklist. For each skill you pick, the tool offers to run the install (`npx skills add …`) and also prints the native Claude Code `/plugin` commands. Because a newly installed skill isn't active until you run `/reload-plugins` (a user-only command), the tool always ends with that reminder: it can't activate skills for you.
+Suggestions are presented as an optional multi-select checklist, drawn from a curated, fixed catalog. For each skill you pick, the tool prints the install commands (`npx skills add …`) alongside the native Claude Code `/plugin` commands for you to review and run; it never runs the install itself. Because a newly installed skill isn't active until you run `/reload-plugins` (a user-only command), the tool always ends with that reminder: it can't activate skills for you.
 
 Current catalog:
 
@@ -225,12 +225,18 @@ ios-onboarder/                               # Repo root
 │   ├── commands/
 │   │   └── ios-onboard/
 │   │       └── ios-onboard.md                # /ios-onboarder:ios-onboard entry point
-│   └── agents/
-│       ├── ios-repo-scanner.md               # Project structure analysis
-│       ├── ios-dependency-scanner.md         # Dependency & tech stack analysis
-│       ├── ios-architecture-scanner.md       # Architecture & pattern detection
-│       ├── ios-xcode-mcp-analyzer.md         # Xcode MCP integration (optional)
-│       └── ios-rules-conflict-resolver.md    # Multi-file conflict resolution
+│   ├── agents/                              # Claude Code subagents (model: sonnet, tools)
+│   │   ├── ios-repo-scanner.md               # Project structure analysis
+│   │   ├── ios-dependency-scanner.md         # Dependency & tech stack analysis
+│   │   ├── ios-architecture-scanner.md       # Architecture & pattern detection
+│   │   ├── ios-xcode-mcp-analyzer.md         # Xcode MCP integration (optional)
+│   │   └── ios-rules-conflict-resolver.md    # Multi-file conflict resolution
+│   └── agents-cursor/                        # Cursor-native copies (model: inherit, readonly)
+│       ├── ios-repo-scanner.md
+│       ├── ios-dependency-scanner.md
+│       ├── ios-architecture-scanner.md
+│       ├── ios-xcode-mcp-analyzer.md
+│       └── ios-rules-conflict-resolver.md
 ├── package.json
 ├── README.md
 └── LICENSE
@@ -274,7 +280,7 @@ Edit files in `ios-onboarder/assets/templates/` to customize the output. Placeho
 
 ## Requirements
 
-- Claude Code CLI
+- An AI coding agent that supports Agent Skills (Claude Code, Codex, Cursor, Gemini CLI, Kimi Code, OpenCode, or [other compatible agents](https://github.com/vercel-labs/skills))
 - An iOS project (Xcode project or SPM-based)
 - Optional: [Xcode MCP server](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode) for enhanced project model analysis
 

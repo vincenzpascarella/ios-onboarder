@@ -3,7 +3,7 @@ name: ios-repo-scanner
 description: Scans iOS repository structure to identify project files, source directories, test targets, resources, and build configurations
 model: sonnet
 maxTurns: 15
-tools: Read, Grep, Glob, LS, Bash
+tools: Read, Grep, Glob, LS
 ---
 
 # iOS Repository Structure Scanner

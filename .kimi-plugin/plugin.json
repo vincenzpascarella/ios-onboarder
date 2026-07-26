@@ -19,6 +19,9 @@
     "rules"
   ],
   "skills": "./",
+  "commands": [
+    "./ios-onboarder/commands/ios-onboard/ios-onboard.md"
+  ],
   "interface": {
     "displayName": "iOS Onboarder",
     "shortDescription": "Onboard any iOS repository for AI coding agents",
