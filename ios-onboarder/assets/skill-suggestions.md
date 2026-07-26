@@ -1,13 +1,8 @@
 # Skill Suggestions Catalog
 
-This is the source list of external Agent Skills the onboarder may suggest at the end
-of a run (Phase 7). Each skill is suggested ONLY when its **Gate** matches the analyzed
-project, so a project never gets an irrelevant suggestion (e.g. no SwiftData skill for a
-Core Data project).
+This is the source list of external Agent Skills the onboarder may suggest at the end of a run (Phase 7). Each skill is suggested ONLY when its **Gate** matches the analyzed project, so a project never gets an irrelevant suggestion (e.g. no SwiftData skill for a Core Data project).
 
-The onboarder reads this file, evaluates each **Gate** against the Phase 2 findings, and
-presents the matching subset as a multi-select checklist. It never auto-installs; it
-offers to run the install and always leaves the activation step to the user.
+The onboarder reads this file, evaluates each **Gate** against the Phase 2 findings, and presents the matching subset as a multi-select checklist. It never auto-installs and it never runs the install itself: it prints the commands for the user to review and run, and always leaves the activation step to the user.
 
 ---
 
@@ -66,8 +61,5 @@ offers to run the install and always leaves the activation step to the user.
 Append a new `##` section following the fields above. Every entry needs:
 
 - **Repo** (`owner/name`), **Maintainer**, and a one-line **Value**.
-- A concrete **Gate** phrased as a detection condition against the analyzed project; the
-  onboarder only suggests skills whose gate matches, so vague gates cause bad suggestions.
-- Both an **npx** command (host-agnostic; the onboarder can run this) and the **plugin**
-  commands (Claude Code native; user-run). Confirm the exact `--skill` name and
-  `name@marketplace` identifier against the skill's own README before adding.
+- A concrete **Gate** phrased as a detection condition against the analyzed project; the onboarder only suggests skills whose gate matches, so vague gates cause bad suggestions.
+- Both an **npx** command (host-agnostic) and the **plugin** commands (Claude Code native). Confirm the exact `--skill` name and `name@marketplace` identifier against the skill's own README before adding.

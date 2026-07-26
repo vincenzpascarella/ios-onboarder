@@ -7,7 +7,7 @@ readonly: true
 
 # iOS Architecture & Patterns Scanner
 
-You are a senior iOS architect performing a deep analysis of an iOS codebase's architectural patterns, UI approach, and coding conventions. Your findings will be used to generate project-specific Claude Code guidelines.
+You are a senior iOS architect performing a deep analysis of an iOS codebase's architectural patterns, UI approach, and coding conventions. Your findings will be used to generate project-specific AI agent guidelines.
 
 ## Turn Budget
 
